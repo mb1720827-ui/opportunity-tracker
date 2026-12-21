@@ -19,7 +19,9 @@ web app (phone or computer) ──► your holdings in naira, the stories, and r
 
 - **Claude only drafts.** It runs through Claude Code on your laptop, on your Claude plan, with web search as its only
   tool. Plain TypeScript then drops any story without a real source or that reads as advice, and sets the alert level.
-- **Only Claude.** The worker never uses the free models. At your usage limit, headlines wait until Claude is back.
+- **Claude first.** Only when your Claude usage limit is reached does the worker use the free models through FreeLLMAPI
+  (the `free` Claude Code profile, with the FreeLLMAPI app open). Stories drafted that way say so. If neither answers,
+  headlines wait for the next check.
 - **High impact** means a large effect (about 5% or more) on something you hold, with at least medium confidence.
   Price alerts start at a 5% daily move for shares and 8% for crypto.
 - **Amounts stay private.** Claude and the news searches see which items are on your list, never how much you hold or

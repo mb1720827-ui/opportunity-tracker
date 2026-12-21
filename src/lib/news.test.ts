@@ -30,5 +30,5 @@ it("keeps fresh headlines once each, and one broken source doesn't stop the rest
   const { articles, failed } = await collect([item({ name: "Dangote Cement" })], now, fetcher);
   expect(articles.map((a) => a.key).sort()).toEqual(["no date", "same story"]);
   expect(articles.find((a) => a.key === "no date")?.published_at).toBe(now.toISOString());
-  expect(failed).toEqual(["Punch"]);
+  expect(failed).toEqual([{ name: "Punch", reason: "down" }]);
 });

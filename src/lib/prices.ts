@@ -1,5 +1,6 @@
 // Prices from free public sources. NGX and Yahoo are unofficial and can break: a failure keeps the last known price.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { whyFailed, type Failure } from "./format";
 import { ITEM_COLUMNS, type Item, type Market } from "./types";
 
 export interface Price {
@@ -51,17 +52,17 @@ async function coinPrices(ids: string[]): Promise<Map<string, Price>> {
 }
 
 /** Fetches and saves the price of every item and the dollar rate. Returns the items with whatever could be refreshed. */
-export async function refreshPrices(supabase: SupabaseClient): Promise<{ items: Item[]; failed: string[] }> {
+export async function refreshPrices(supabase: SupabaseClient): Promise<{ items: Item[]; failed: Failure[] }> {
   const { data, error } = await supabase.from("opp_items").select(ITEM_COLUMNS).order("created_at");
   if (error) throw new Error(`Couldn't read your holdings: ${error.message}`);
   const items = data as Item[];
   const of = (market: Market) => items.filter((i) => i.market === market).map((i) => i.ref);
-  const failed: string[] = [];
+  const failed: Failure[] = [];
   const attempt = async <T,>(name: string, work: () => Promise<T>) => {
     try {
       return await work();
-    } catch {
-      failed.push(name);
+    } catch (err) {
+      failed.push({ name, reason: whyFailed(err) });
       return undefined;
     }
   };

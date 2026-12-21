@@ -39,26 +39,31 @@ async function saveAlerts(db: SupabaseClient, alerts: NewAlert[]): Promise<{ id:
   return ok(await db.from("opp_alerts").upsert(alerts, { onConflict: "user_id,dedupe_key", ignoreDuplicates: true }).select("id, level, title, summary"));
 }
 
+const FREE_NOTE = " Drafted by a free model (FreeLLMAPI) while your Claude limit was reached, so check the sources.";
+
 /** Has Claude read the waiting headlines, newest first. Whatever it doesn't get to stays waiting for the next check. */
 async function analyse(db: SupabaseClient, items: Item[]) {
   const oldest = new Date(Date.now() - LOOKBACK_DAYS * 86_400_000).toISOString();
   const saved = [];
+  let usedFree = false;
   for (let n = 0; n < BATCHES; n++) {
     const waiting: Article[] = ok(
       await db.from("opp_articles").select("key, title, url, source, snippet, published_at").is("analysed_at", null).gte("published_at", oldest).order("published_at", { ascending: false }).limit(BATCH),
     );
     if (!waiting.length) break;
     const recent: { title: string }[] = ok(await db.from("opp_alerts").select("title").eq("kind", "news").order("created_at", { ascending: false }).limit(30));
-    const { stories } = await runClaude(buildPrompt(instructions, items, waiting, recent.map((r) => r.title), new Date()), Analysis);
-    const { alerts, rejected } = toAlerts(stories, items, waiting);
+    const { value, free } = await runClaude(buildPrompt(instructions, items, waiting, recent.map((r) => r.title), new Date()), Analysis);
+    const { alerts, rejected } = toAlerts(value.stories, items, waiting);
+    if (free) for (const a of alerts) a.confidence_reason = `${a.confidence_reason ?? ""}${FREE_NOTE}`.trim();
+    usedFree ||= free;
     for (const r of rejected) log(`Left out: ${r}`);
     saved.push(...(await saveAlerts(db, alerts)));
     for (let i = 0; i < waiting.length; i += 25) // keys go in the URL, so keep each request short
       ok(await db.from("opp_articles").update({ analysed_at: new Date().toISOString() }).in("key", waiting.slice(i, i + 25).map((a) => a.key)).select("key"));
-    log(`Claude read ${waiting.length} headlines and found ${alerts.length} stories.`);
+    log(`${free ? "The free models" : "Claude"} read ${waiting.length} headlines and found ${alerts.length} stories.`);
     if (waiting.length < BATCH) break;
   }
-  return saved;
+  return { saved, usedFree };
 }
 
 async function check(db: SupabaseClient) {
@@ -70,17 +75,19 @@ async function check(db: SupabaseClient) {
     failed.push(...news.failed);
     if (news.articles.length) ok(await db.from("opp_articles").upsert(news.articles, { onConflict: "user_id,key", ignoreDuplicates: true }).select("key"));
     try {
-      saved.push(...(await analyse(db, items)));
+      const result = await analyse(db, items);
+      saved.push(...result.saved);
+      if (result.usedFree) error = "Your Claude usage limit is reached, so free models drafted the latest stories. They are less reliable: check the sources.";
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       log(`Analysis failed: ${message}`);
       error = isUsageLimit(message)
-        ? "Your Claude usage limit is reached. New headlines are saved and Claude will read them once it resets."
+        ? "Your Claude usage limit is reached, and the free models didn't answer either (is the FreeLLMAPI app open?). Headlines are saved for the next check."
         : "Claude couldn't read the latest headlines. They are saved for the next check. The reason is in worker.log.";
     }
   }
-  if (failed.length) log(`Didn't load: ${failed.join(", ")}`);
-  if (!error && failed.length) error = `These didn't load on the last check: ${failed.join(", ")}.`;
+  if (failed.length) log(`Didn't load: ${failed.map((f) => `${f.name} (${f.reason})`).join(", ")}`);
+  if (!error && failed.length) error = `These didn't load on the last check: ${failed.map((f) => f.name).join(", ")}.`;
   ok(await db.from("opp_state").upsert({ news_at: new Date().toISOString(), worker_at: new Date().toISOString(), error }).select("user_id"));
   ok(await db.from("opp_articles").delete().lt("created_at", new Date(Date.now() - 30 * 86_400_000).toISOString()).select("key"));
 
@@ -98,9 +105,10 @@ async function dryRun() {
   const items = [sample("a", "ngx", "ZENITHBANK", "Zenith Bank", 100), sample("b", "ngx", "ARADEL", "Aradel Holdings", 10), sample("c", "us", "AAPL", "Apple Inc.", 1), sample("d", "topic", "CBN interest rate", "CBN interest rate", null)];
   const { articles, failed } = await collect(items);
   const batch = articles.sort((a, b) => b.published_at.localeCompare(a.published_at)).slice(0, BATCH);
-  log(`Collected ${articles.length} headlines. Didn't load: ${failed.join(", ") || "nothing"}. Claude is reading ${batch.length}.`);
-  const { stories } = await runClaude(buildPrompt(instructions, items, batch, [], new Date()), Analysis);
-  console.log(JSON.stringify(toAlerts(stories, items, batch), null, 2));
+  log(`Collected ${articles.length} headlines. Didn't load: ${failed.map((f) => `${f.name} (${f.reason})`).join(", ") || "nothing"}. Claude is reading ${batch.length}.`);
+  const { value, free } = await runClaude(buildPrompt(instructions, items, batch, [], new Date()), Analysis);
+  log(free ? "Drafted by the free models." : "Drafted by Claude.");
+  console.log(JSON.stringify(toAlerts(value.stories, items, batch), null, 2));
 }
 
 async function main() {

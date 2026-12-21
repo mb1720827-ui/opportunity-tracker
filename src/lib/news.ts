@@ -1,4 +1,5 @@
 // Where the news comes from: general business feeds, plus a Google News search for each holding and topic.
+import { whyFailed, type Failure } from "./format";
 import { parseFeed } from "./rss";
 import type { Item } from "./types";
 
@@ -44,11 +45,11 @@ const searchUrl = (query: string) =>
 export const articleKey = (title: string) =>
   title.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim().slice(0, 200);
 
-export async function collect(items: Item[], now = new Date(), fetcher: typeof fetch = fetch): Promise<{ articles: Article[]; failed: string[] }> {
+export async function collect(items: Item[], now = new Date(), fetcher: typeof fetch = fetch): Promise<{ articles: Article[]; failed: Failure[] }> {
   const sources = [...FEEDS, ...items.map((i) => ({ name: `News about ${i.symbol}`, url: searchUrl(newsQuery(i)) }))];
   const oldest = now.getTime() - LOOKBACK_DAYS * 86_400_000;
   const byKey = new Map<string, Article>();
-  const failed: string[] = [];
+  const failed: Failure[] = [];
   // Five at a time, so a long list of holdings doesn't hit Google with a burst.
   for (let i = 0; i < sources.length; i += 5) {
     await Promise.all(
@@ -66,8 +67,8 @@ export async function collect(items: Item[], now = new Date(), fetcher: typeof f
             // Prefer the copy with a summary: it gives Claude more to go on.
             if (!byKey.has(key) || (!byKey.get(key)!.snippet && h.snippet)) byKey.set(key, { ...h, key, published_at });
           }
-        } catch {
-          failed.push(name);
+        } catch (err) {
+          failed.push({ name, reason: whyFailed(err) });
         }
       }),
     );

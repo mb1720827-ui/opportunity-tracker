@@ -1,7 +1,9 @@
 # Makes the Opportunity Tracker worker start automatically, hidden, whenever you log in to Windows. Run once:
 #   powershell -ExecutionPolicy Bypass -File worker\install-autostart.ps1
 # Start it now without logging out:  Start-ScheduledTask -TaskName "Opportunity Tracker worker"
-# Stop it:                           Stop-ScheduledTask -TaskName "Opportunity Tracker worker"
+# Stop it (stopping the task leaves the worker's node processes running, so end those too):
+#   Stop-ScheduledTask -TaskName "Opportunity Tracker worker"
+#   Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'opportunity-tracker-v2' } | ForEach-Object { Stop-Process -Id $_.ProcessId }
 # Remove it:                         Unregister-ScheduledTask -TaskName "Opportunity Tracker worker" -Confirm:$false
 $script = Join-Path $PSScriptRoot "start-worker.ps1"
 # conhost --headless: no window at all. Plain "powershell -WindowStyle Hidden" gets handed to Windows Terminal on
