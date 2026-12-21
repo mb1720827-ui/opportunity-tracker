@@ -31,7 +31,7 @@ export function parseNgx(html: string): Map<string, Price> {
   return rows;
 }
 
-async function ngxPrices(): Promise<Map<string, Price>> {
+export async function ngxPrices(): Promise<Map<string, Price>> {
   const pages = await Promise.all(["https://afx.kwayisi.org/ngx/", "https://afx.kwayisi.org/ngx/?page=2"].map(async (u) => parseNgx(await (await get(u)).text())));
   const all = new Map(pages.flatMap((p) => [...p]));
   if (!all.size) throw new Error("The NGX price page has no prices in it.");
@@ -115,6 +115,14 @@ export interface Match {
   ref: string;
   symbol: string;
   name: string;
+  /** Yahoo's sector, for US shares: decides "US tech" or "US stocks". */
+  sector?: string;
+}
+
+/** Yahoo's sector for a US ticker, or null. */
+export async function yahooSector(ref: string): Promise<string | null> {
+  const d = await getJson(`https://query1.finance.yahoo.com/v1/finance/search?${new URLSearchParams({ q: ref, quotesCount: "3", newsCount: "0" })}`);
+  return (d.quotes as { symbol: string; sector?: string }[]).find((q) => q.symbol === ref)?.sector ?? null;
 }
 
 /** Looks a name or ticker up on the NGX, US markets and CoinGecko. A source that's down just adds no results. */
@@ -128,11 +136,11 @@ export async function searchMarkets(query: string): Promise<Match[]> {
         .map(([symbol, p]): Match => ({ market: "ngx", ref: symbol, symbol, name: p.name })),
     ),
     getJson(`https://query1.finance.yahoo.com/v1/finance/search?${new URLSearchParams({ q: query, quotesCount: "8", newsCount: "0" })}`).then((d) =>
-      (d.quotes as { symbol: string; shortname?: string; longname?: string; quoteType: string }[])
+      (d.quotes as { symbol: string; shortname?: string; longname?: string; quoteType: string; sector?: string }[])
         // A dot means a listing outside the US (AAPL.MX), priced in another currency.
         .filter((r) => ["EQUITY", "ETF"].includes(r.quoteType) && !r.symbol.includes("."))
         .slice(0, 4)
-        .map((r): Match => ({ market: "us", ref: r.symbol, symbol: r.symbol, name: r.longname ?? r.shortname ?? r.symbol })),
+        .map((r): Match => ({ market: "us", ref: r.symbol, symbol: r.symbol, name: r.longname ?? r.shortname ?? r.symbol, sector: r.sector })),
     ),
     getJson(`https://api.coingecko.com/api/v3/search?${new URLSearchParams({ query })}`).then((d) =>
       (d.coins as { id: string; symbol: string; name: string; market_cap_rank: number | null }[])

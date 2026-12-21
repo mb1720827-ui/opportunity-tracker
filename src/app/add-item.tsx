@@ -3,13 +3,15 @@
 import { useActionState, useRef, useState } from "react";
 import type { Match } from "@/lib/prices";
 import { addItem, search, type FormState } from "./actions";
+import { BankPick } from "./bank-pick";
 import { clothButton, input, primaryButton, quietButton } from "./ui";
 
 const MARKET = { ngx: "Nigeria", us: "US", crypto: "Crypto" } as const;
 const IDEAS = ["CBN interest rate", "Naira exchange rate", "Oil price"];
 const topic = (name: string): Match => ({ market: "topic", ref: name.toLowerCase(), symbol: name, name });
 
-export function AddItem() {
+/** The add button sits on the cloth on Home and on white on Holdings. */
+export function AddItem({ onWhite = false }: { onWhite?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const latest = useRef("");
@@ -17,6 +19,7 @@ export function AddItem() {
   const [results, setResults] = useState<Match[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [picked, setPicked] = useState<Match | null>(null);
+  const [open, setOpen] = useState(false); // bank prices load only once the dialog is open
 
   const [state, action, pending] = useActionState<FormState, FormData>(async (prev, form) => {
     const result = await addItem(prev, form);
@@ -47,10 +50,22 @@ export function AddItem() {
   const q = query.trim();
   return (
     <>
-      <button type="button" onClick={() => dialog.current?.showModal()} className={clothButton}>
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(true);
+          dialog.current?.showModal();
+        }}
+        className={onWhite ? primaryButton : clothButton}
+      >
         Add a holding or topic
       </button>
-      <dialog ref={dialog} onClose={() => type("")} aria-labelledby="add-title" className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl bg-white p-5 text-ink">
+      <dialog
+        ref={dialog}
+        onClose={() => {
+          type("");
+          setOpen(false);
+        }} aria-labelledby="add-title" className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl bg-white p-5 text-ink">
         <div className="flex items-start justify-between gap-3">
           <h2 id="add-title" className="text-2xl">
             {picked ? picked.name : "Add a holding or topic"}
@@ -62,6 +77,7 @@ export function AddItem() {
 
         {!picked && (
           <div className="mt-4">
+            {open && q.length < 2 && <BankPick onDone={() => dialog.current?.close()} />}
             <label className="flex flex-col gap-1.5 font-semibold">
               Company, ticker, coin or topic
               <input autoFocus value={query} onChange={(e) => type(e.target.value)} maxLength={60} autoComplete="off" className={input} />
@@ -104,6 +120,7 @@ export function AddItem() {
             {(["market", "ref", "symbol", "name"] as const).map((k) => (
               <input key={k} type="hidden" name={k} value={picked[k]} />
             ))}
+            {picked.sector && <input type="hidden" name="sector" value={picked.sector} />}
             {picked.market === "topic" ? <p>You&apos;ll see stories about this, and how they reach what you hold.</p> : <Amounts market={picked.market} />}
             {state.error && (
               <p role="alert" className="font-semibold text-down">

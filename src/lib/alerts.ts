@@ -52,6 +52,10 @@ const ADVICE = [
   new RegExp(`\\b(?:good|great|right|best|bad) time to\\s+${TRADE}\\b`, "i"),
   /\bbuy the dip\b|\btake (?:your )?profits?\b(?! warning)|\byour position\b|\bprice target\b/i,
   /(?:^|[.!?]\s+)(?:buy|sell|accumulate|short|dump)\s+(?:now|it|this|the stock|the shares|shares|more|before|while)\b/i,
+  // An order at the start of a sentence or clause ("Keep your bank stocks.", "If it steadies, add 10% more.").
+  /(?:^|[.!?;:]\s+|,\s+(?:then\s+)?)(?:keep(?!\s+(?:in mind|an eye|watch|track))|hold|sell|buy|trim|add|move|switch|rotate|wait|avoid|lock in|don['’]?t\s+(?:sell|buy|chase|panic|rush))\s/im,
+  /\block in (?:gains|profits?|the gains?|your)\b|\bsmart money\b|\bwhat to do\b|\bif you(?:['’]re| are) in profit\b/i,
+  /\b(?:extra|bigger|larger|small|smaller) (?:position|stake)\b/i,
 ];
 
 /** The advice-like phrase in `text`, or null. */

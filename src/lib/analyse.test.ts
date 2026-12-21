@@ -3,20 +3,20 @@ import { buildPrompt, toAlerts, type StoryT } from "./analyse";
 import type { Article } from "./news";
 import type { Item } from "./types";
 
-const item = (id: string, symbol: string, quantity: number | null): Item => ({ id, market: "ngx", ref: symbol, symbol, name: symbol, quantity, cost: 500, price: 1, change_pct: -1.25, priced_at: null });
+const item = (id: string, symbol: string, quantity: number | null): Item => ({ id, market: "ngx", ref: symbol, symbol, name: symbol, quantity, cost: 500, price: 1, change_pct: -1.25, priced_at: null, grp: null, cost_from_add: false });
 const items = [item("a", "ARADEL", 4321), item("b", "MTNN", null)];
 const article = (n: number): Article => ({ key: `story ${n}`, title: `Story ${n}`, url: `https://a.b/${n}`, source: "Punch", snippet: "", published_at: "2026-12-19T10:00:00Z" });
 const articles = [article(1), article(2)];
 const story = (over: Partial<StoryT> = {}): StoryT => ({
   title: "Oil output cut", summary: "Output fell.", effects: [{ item: 1, direction: "down", size: "large", reason: "Lower sales." }],
-  horizon: "weeks", confidence: "medium", confidence_reason: "Two outlets.", watch_for: ["January output figures"], sources: [2], ...over,
+  horizon: "weeks", confidence: "medium", confidence_reason: "Two outlets.", watch_for: ["January output figures"], sources: [2], category: "oil", ...over,
 });
 
 it("turns a story into an alert with real items and links", () => {
   const { alerts, rejected } = toAlerts([story()], items, articles);
   expect(rejected).toEqual([]);
   expect(alerts[0]).toMatchObject({
-    kind: "news", level: "high", effects: [{ item_id: "a", direction: "down" }],
+    kind: "news", level: "high", category: "oil", effects: [{ item_id: "a", direction: "down" }],
     sources: [{ title: "Story 2", url: "https://a.b/2", source: "Punch" }], dedupe_key: "news:story 2",
   });
 });

@@ -12,3 +12,15 @@ export function newsStatus(state: State | null, now = Date.now()): { text: strin
   if (asked) return { text: "Claude is checking the news. This takes a few minutes.", checking: true };
   return { text: [checked, state.error].filter(Boolean).join(" "), checking: false };
 }
+
+/** The calendar day in Lagos, as 2026-12-21. Daily closes and the daily run follow Lagos days. */
+export const lagosDay = (at: Date) => at.toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
+
+/** The daily run is due from 07:00 in Lagos, once a day. */
+export function digestDue(digestAt: string | null, now = new Date()): boolean {
+  const hour = Number(now.toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Africa/Lagos" }));
+  return hour >= 7 && (digestAt === null || lagosDay(new Date(digestAt)) !== lagosDay(now));
+}
+
+/** Midnight at the start of today in Lagos. Lagos is UTC+1 all year, with no summer time. */
+export const lagosDayStart = (now = new Date()) => new Date(`${lagosDay(now)}T00:00:00+01:00`);

@@ -12,7 +12,7 @@ it("reads the NGX table, including names with entities and commas in prices", ()
   expect(rows.get("NOPE")).toEqual({ name: "No trades", price: 2, change_pct: null });
 });
 
-const item = (over: Partial<Item>): Item => ({ id: "1", market: "ngx", ref: "X", symbol: "X", name: "X", quantity: null, cost: null, price: null, change_pct: null, priced_at: null, ...over });
+const item = (over: Partial<Item>): Item => ({ id: "1", market: "ngx", ref: "X", symbol: "X", name: "X", quantity: null, cost: null, price: null, change_pct: null, priced_at: null, grp: null, cost_from_add: false, ...over });
 
 it("adds holdings up in naira", () => {
   const p = portfolio(

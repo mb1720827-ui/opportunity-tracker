@@ -1,5 +1,6 @@
 import { AuthForm } from "../auth-form";
-import { Thread, type Dot } from "../threads";
+import type { Dot } from "@/lib/dots";
+import { Thread } from "../threads";
 
 // Invented stories, introduced as an example on the page.
 const EXAMPLE: { name: string; news: string; dots: Dot[] }[] = [

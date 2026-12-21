@@ -1,19 +1,8 @@
 import Link from "next/link";
-import { money, percent } from "@/lib/format";
-import type { Alert, Direction, Item, Size } from "@/lib/types";
-
-export interface Dot {
-  direction: Direction;
-  size: Size;
-  high: boolean;
-}
-
-/** The stories touching an item, newest first. Price moves aren't stories, so they get no dot. */
-export function dotsFor(itemId: string, alerts: Alert[]): Dot[] {
-  return alerts.flatMap((a) =>
-    a.kind === "news" ? a.effects.filter((e) => e.item_id === itemId).map((e) => ({ direction: e.direction, size: e.size, high: a.level === "high" && e.size === "large" && !a.read_at })) : [],
-  );
-}
+import type { Dot } from "@/lib/dots";
+import { nairaShort, percent } from "@/lib/format";
+import { groupSlug, type GroupTotal } from "@/lib/holdings";
+import type { Direction, Size } from "@/lib/types";
 
 const SIZE: Record<Size, string> = { small: "size-2", moderate: "size-3", large: "size-4" };
 const MAX = 4;
@@ -29,7 +18,7 @@ function Side({ dots, className }: { dots: Dot[]; className?: string }) {
   );
 }
 
-/** One holding on the cloth. The newest story sits closest to the thread. */
+/** One group on the cloth. The newest story sits closest to the thread. */
 export function Thread({ dots }: { dots: Dot[] }) {
   const side = (d: Direction) => dots.filter((x) => x.direction === d);
   const [down, up, unclear] = [side("down"), side("up"), side("unclear")];
@@ -49,30 +38,23 @@ export function Thread({ dots }: { dots: Dot[] }) {
   );
 }
 
-export const threadGrid = "grid grid-cols-[6.5rem_minmax(0,1fr)_5.25rem] gap-x-2";
+export const threadGrid = "grid grid-cols-[7rem_minmax(0,1fr)_5.25rem] gap-x-2";
 
-export function ItemRow({ item, dots, selected }: { item: Item; dots: Dot[]; selected: boolean }) {
+export function GroupRow({ group, dots }: { group: GroupTotal; dots: Dot[] }) {
+  const n = group.items.length;
   return (
     <li>
-      <Link
-        href={selected ? "/" : `/?item=${item.id}`}
-        scroll={false}
-        aria-current={selected || undefined}
-        className={`${threadGrid} min-h-14 items-center rounded-lg px-3 hover:bg-cloth-deep ${selected ? "bg-cloth-deep" : ""}`}
-      >
+      <Link href={`/holdings#${groupSlug(group.name)}`} className={`${threadGrid} min-h-14 items-center rounded-lg px-3 hover:bg-cloth-deep`}>
         <span className="min-w-0 py-2 leading-tight">
-          <span className="line-clamp-2 font-semibold break-words">{item.symbol}</span>
-          {item.market !== "topic" && !item.quantity && <span className="text-sm text-on-cloth">Following</span>}
+          <span className="block font-semibold break-words">{group.name}</span>
+          <span className="text-sm text-on-cloth">
+            {n} {n === 1 ? "share" : "shares"}
+          </span>
         </span>
         <Thread dots={dots} />
         <span className="text-right leading-tight tabular-nums">
-          {item.price !== null && (
-            <>
-              <span className="block font-semibold">{item.change_pct === null ? "No change" : percent(item.change_pct)}</span>
-              <span className="text-sm text-on-cloth">{money(item.price, item.market)}</span>
-            </>
-          )}
-          {item.price === null && item.market !== "topic" && <span className="text-sm text-on-cloth">No price yet</span>}
+          <span className="block font-semibold">{group.week_pct === null ? "–" : percent(group.week_pct)}</span>
+          <span className="text-sm text-on-cloth">{nairaShort(group.value)}</span>
         </span>
       </Link>
     </li>

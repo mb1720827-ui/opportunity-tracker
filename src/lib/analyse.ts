@@ -3,7 +3,7 @@ import { z } from "zod";
 import { adviceProblem, levelOf } from "./alerts";
 import { percent } from "./format";
 import type { Article } from "./news";
-import type { Item, Market, NewAlert } from "./types";
+import { CATEGORIES, type Item, type Market, type NewAlert } from "./types";
 
 export const Story = z.object({
   title: z.string().min(5).max(140),
@@ -17,6 +17,7 @@ export const Story = z.object({
   confidence_reason: z.string().max(400),
   watch_for: z.array(z.string().max(200)).max(3),
   sources: z.array(z.number().int()).min(1).max(12),
+  category: z.enum(CATEGORIES),
 });
 export type StoryT = z.infer<typeof Story>;
 export const Analysis = z.object({ stories: z.array(Story).max(6) });
@@ -56,6 +57,7 @@ export function toAlerts(stories: StoryT[], items: Item[], articles: Article[]):
     alerts.push({
       kind: "news",
       level: levelOf(effects, s.confidence, held),
+      category: s.category,
       title: s.title,
       summary: s.summary,
       effects,

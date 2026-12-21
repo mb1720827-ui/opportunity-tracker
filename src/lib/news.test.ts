@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { articleKey, collect, newsQuery } from "./news";
 import type { Item } from "./types";
 
-const item = (over: Partial<Item>): Item => ({ id: "1", market: "ngx", ref: "X", symbol: "X", name: "X", quantity: 1, cost: null, price: null, change_pct: null, priced_at: null, ...over });
+const item = (over: Partial<Item>): Item => ({ id: "1", market: "ngx", ref: "X", symbol: "X", name: "X", quantity: 1, cost: null, price: null, change_pct: null, priced_at: null, grp: null, cost_from_add: false, ...over });
 
 it("searches by the name people write, not the registered one", () => {
   expect(newsQuery(item({ symbol: "GTCO", name: "Guaranty Trust Holding Company" }))).toBe('"Guaranty Trust Holding" OR "GTCO"');
