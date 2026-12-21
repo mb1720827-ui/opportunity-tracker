@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+/* Adire: indigo cloth with undyed dots. Each story is a dot on the cloth, left of a holding's thread if it pushes the
+   price down and right if it pushes it up. Everything else stays plain. */
+@theme {
+  --color-cloth: #1d2460;
+  --color-cloth-deep: #141a4a;
+  --color-thread: #5c66b3;
+  --color-on-cloth: #cdd2f4; /* 9:1 on cloth */
+  --color-turmeric: #ffc629;
+  --color-ink: #14183f;
+  --color-muted: #555a80; /* 6.6:1 on white */
+  --color-wash: #eceefb;
+  --color-rule: #d8dbef;
+  --color-field: #7a80a8; /* input borders, 3.8:1 on white */
+  --color-up: #0a6b52;
+  --color-down: #b3261e;
+
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-ojuju), var(--font-hanken), ui-sans-serif, sans-serif;
+}
+
+html {
+  background: #fff;
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-turmeric);
+  color: var(--color-ink);
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-cloth);
+    outline-offset: 2px;
+  }
+  .cloth :focus-visible {
+    outline-color: var(--color-turmeric);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-wrap: balance;
+  }
+}
+
+/* An alert opened from a notification is marked until you go elsewhere. */
+li:target {
+  background: var(--color-wash);
+}
+
+dialog::backdrop {
+  background: rgb(20 26 74 / 0.6);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
