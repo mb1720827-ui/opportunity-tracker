@@ -81,3 +81,7 @@ npm run worker -- --dry          # real news and Claude with sample holdings, no
 npm run worker -- --dry-digest   # the daily run with sample holdings, printed
 npm run worker -- --dry-ask "What if oil falls to $50?"   # one What-if question, printed
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
