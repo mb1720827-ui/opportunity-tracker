@@ -11,7 +11,8 @@ const HORIZON: Record<string, string> = { days: "Likely to show within days.", w
 // A topic such as an interest rate rising is neither good nor bad, so it gets no colour.
 const colourOf = (effect: Effect, item: Item) => (item.market === "topic" ? "text-ink" : COLOUR[effect.direction]);
 
-export function AlertItem({ alert, items }: { alert: Alert; items: Map<string, Item> }) {
+/** "dated" shows the date instead of "2 h ago", for a page that is cached for hours. */
+export function AlertItem({ alert, items, dated }: { alert: Alert; items: Map<string, Item>; dated?: boolean }) {
   // An item removed since the alert was made is left out.
   const effects = alert.effects.flatMap((effect) => {
     const item = items.get(effect.item_id);
@@ -24,7 +25,7 @@ export function AlertItem({ alert, items }: { alert: Alert; items: Map<string, I
         {!alert.read_at && <span className="font-semibold text-ink">New</span>}
         {alert.category && <span>{CATEGORY[alert.category]}</span>}
         {outlet && <span>{outlet}</span>}
-        <time dateTime={alert.created_at}>{ago(alert.created_at)}</time>
+        <time dateTime={alert.created_at}>{dated ? new Date(alert.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" }) : ago(alert.created_at)}</time>
         {alert.level === "high" && <span className="rounded bg-turmeric px-1.5 font-semibold text-ink">High impact</span>}
       </p>
       <h3 className="mt-1 text-xl leading-snug">{alert.title}</h3>
