@@ -23,6 +23,9 @@ Five tabs along the bottom:
 - **This week:** the NGX All-Share, gold in naira per gram, Brent crude, the naira per dollar, US tech (Nasdaq) and
   Bitcoin, each with its week change and how many weeks it has moved the same way. The daily run adds one line on the
   week and a note on what each move means for your holdings.
+- **Open page (`/open`):** what signed-out visitors see. They pick from a fixed list (kept on their device) and see the
+  stories that reach it. One shared set is drafted by Google Gemini at most every 3 hours, so it never uses your Claude
+  plan and more visitors don't mean more AI use. Needs `GEMINI_API_KEY` on Vercel.
 - **What if:** ask a question such as "What if the CBN cuts its rate in February?" (up to 10 a day). The laptop's
   worker answers in a minute or two. Each morning after 7:00 it also picks up to 3 events coming up. Every answer sets
   out two outcomes, what tends to gain or lose in each (big, some or little), and the past cases and sources behind it.
